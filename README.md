@@ -6,9 +6,9 @@ An interactive text-based sound novel built with SAP Cloud Application Programmi
 
 ## Live Demo
 
-* **Playable Game:** https://YOUR-APP-NAME.onrender.com
-* **OData V4 Service Root:** https://YOUR-APP-NAME.onrender.com/odata/v4/game
-* **Analytical View (`EndingStats`):** https://YOUR-APP-NAME.onrender.com/odata/v4/game/EndingStats
+* **Playable Game:** https://midnight-transport.onrender.com
+* **OData V4 Service Root:** https://midnight-transport.onrender.com/odata/v4/game
+* **Analytical View (`EndingStats`):** https://midnight-transport.onrender.com/odata/v4/game/EndingStats
 
 > **Note:** Hosted on Render's free tier. The first request after inactivity may take 30–50 seconds to wake up the server.
 
