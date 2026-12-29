@@ -4,6 +4,14 @@ An interactive text-based sound novel built with SAP Cloud Application Programmi
 
 > Friday, 23:40. One last Transport Request before the weekend.
 
+## Live Demo
+
+* **Playable Game:** https://YOUR-APP-NAME.onrender.com
+* **OData V4 Service Root:** https://YOUR-APP-NAME.onrender.com/odata/v4/game
+* **Analytical View (`EndingStats`):** https://YOUR-APP-NAME.onrender.com/odata/v4/game/EndingStats
+
+> **Note:** Hosted on Render's free tier. The first request after inactivity may take 30–50 seconds to wake up the server.
+
 ## Screenshots
 
 | Gameplay (React + Canvas / CRT UI) | Admin View (SAP Fiori Elements Preview) |
