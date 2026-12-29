@@ -197,3 +197,17 @@ body {
   border-color: rgba(239, 68, 68, 0.6);
   animation: glitch-shake 0.35s ease-in-out 2;
 }
+
+.scene-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.title-card,
+.top-bar,
+.novel-container {
+  position: relative;
+  z-index: 2;
+}

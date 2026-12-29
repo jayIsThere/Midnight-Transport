@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { soundEngine } from './audio';
+import { SceneBackground } from './SceneBackground';
 import './App.css';
 
 interface StoryNode {
@@ -154,6 +155,7 @@ export default function App() {
   if (!node) {
     return (
       <div className="screen bg-office_dark">
+        <SceneBackground bgKey="office_dark" bgmKey="ambient_hum" />
         <div className="title-card">
           <p className="subtitle">SAP CAP OData V4 Sound Novel</p>
           <h1>MIDNIGHT TRANSPORT</h1>
@@ -179,6 +181,7 @@ export default function App() {
       className={`screen bg-${node.bg_key} ${node.bgm_key === 'glitch' ? 'glitch-active' : ''}`}
       onClick={skipTyping}
     >
+   <SceneBackground bgKey={node.bg_key} bgmKey={node.bgm_key} />
       <header className="top-bar">
         <span className="node-badge">NODE: {node.node_id}</span>
         <div className="controls">

@@ -1,54 +1,63 @@
-# Midnight Transport — SAP CAP Sound Novel Engine
+# MIDNIGHT TRANSPORT — SAP CAP Sound Novel
 
-> *"Friday, 23:40. One last Transport Request before the weekend."*
+An interactive text-based sound novel built with SAP Cloud Application Programming Model (CAP) on the backend and React (TypeScript), HTML5 Canvas, and Web Audio API on the frontend.
 
-A browser-based interactive sound novel built on **SAP Cloud Application Programming Model (CAP)**, **OData V4**, **React (TypeScript)**, and the **Web Audio API**.
+> Friday, 23:40. One last Transport Request before the weekend.
 
-Instead of a standard CRUD list app, this project uses enterprise OData V4 bound actions (`selectChoice`, `resetSession`) and relational data modeling to drive a branching narrative game—complete with an auto-generated **Fiori Elements** preview for managing story nodes.
+## Screenshots
 
----
+| Gameplay (React + Canvas / CRT UI) | Admin View (SAP Fiori Elements Preview) |
+| :---: | :---: |
+| ![Gameplay](docs/gameplay.png) | ![Fiori Preview](docs/fiori-preview.png) |
 
 ## Architecture
 
-- **Backend (`/cap-backend`):** SAP CAP (Node.js) + SQLite
-  - `StoryNodes`: Branching scenario data loaded via CSV.
-  - `GameSessions`: Tracks player state (`current_node_id`, `status`) with server-side validation.
-  - **OData V4 Bound Actions:** Handles state transitions (`GameService.selectChoice`) and replays (`GameService.resetSession`).
-  - **Fiori Preview:** Out-of-the-box admin view via `@UI.LineItem` annotations.
-- **Frontend (`/frontend`):** React + TypeScript (Vite)
-  - Typewriter text renderer with click-to-skip.
-  - Procedural ambient audio engine built with the native **Web Audio API** (no external MP3 assets required).
-- **ABAP RAP (`/abap`):** *(Planned)*
-  - Designed with a matching data model and action contract to support an ABAP Cloud / RAP backend once the SAP BTP Trial environment resumes service.
+```mermaid
+flowchart LR
+    UI["React (TypeScript) + Canvas + Web Audio API"] -->|OData V4| CAP["SAP CAP (Node.js)"]
+    CAP -->|CDS / CQL| DB[("SQLite (In-Memory / File)")]
+    CAP -->|UI Annotations| Fiori["SAP Fiori Elements Preview"]
+```
 
----
+## Key Features
 
-## Quick Start
+### SAP CAP Backend (`cap-backend/`)
+* CDS Data Modeling (`db/schema.cds`):
+  * `StoryNodes`: Branching scenario data loaded via CSV.
+  * `GameSessions` & `ChoiceLogs`: `Composition of many` relationship to persist player decision history per session.
+* OData V4 Custom Actions (`srv/game-service.js`):
+  * `selectChoice`: Validates session state, logs transitions to `ChoiceLogs`, and updates session status.
+  * `resetSession`: Resets progress to `N01` and clears associated `ChoiceLogs`.
+* Analytical View (`EndingStats`): Read-only CDS aggregation view counting reached endings (`GROUP BY current_node_id`).
+* Fiori Elements Annotations (`srv/game-service.cds`): Configured `UI.LineItem` and `UI.Facets` to inspect `StoryNodes`, `GameSessions` (with nested `Choice History`), and `EndingStats`.
+* Automated Testing (`test/game-service.test.js`): Integration test suite using `@cap-js/cds-test` and Node's built-in test runner (`node --test`).
 
-You'll need two terminals running concurrently.
+### React Frontend (`frontend/`)
+* Zero-Asset Canvas Backgrounds (`src/SceneBackground.tsx`): Procedural HTML5 Canvas animations reacting to scene context (falling rain, blinking server rack LEDs, scrolling ST22 short dump logs).
+* Procedural Audio (`src/audio.ts`): Zero-asset BGM and sound effects (typing ticks, button clicks, glitch alerts) synthesized via the Web Audio API.
+* Ending Tracker: Consumes the backend `EndingStats` OData view to display unlocked endings on the title screen.
+* Visual Effects (`src/App.css`): Typewriter text rendering, CRT scanline overlay, and CSS glitch shake animations for critical scenes.
 
-### 1. Start the SAP CAP Backend
+## Getting Started
+
+### 1. Run Backend (SAP CAP)
 ```bash
 cd cap-backend
 npm install
 cds watch
 ```
-- OData V4 Service & Fiori Preview: `http://localhost:4004`
+* OData Service & Fiori Preview: http://localhost:4004
 
-### 2. Start the React Frontend
+### 2. Run Automated Tests
+```bash
+cd cap-backend
+npm test
+```
+
+### 3. Run Frontend (React + Vite)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-- Game Client: `http://localhost:5173`
-
----
-
-## Roadmap
-- [x] CAP OData V4 service with SQLite & CSV seeding
-- [x] Bound actions (`selectChoice`, `resetSession`) with state validation
-- [x] React typewriter UI & Web Audio API synth engine
-- [ ] Sound effects (SE) for choices and alerts
-- [ ] Choice history log & ending collection tracker
-- [ ] ABAP RAP backend implementation (pending SAP BTP Trial availability)
+* Game Client: http://localhost:5173
