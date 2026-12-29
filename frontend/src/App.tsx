@@ -28,7 +28,9 @@ interface EndingStat {
   reach_count: number;
 }
 
-const API_BASE = 'http://localhost:4004/odata/v4/game';
+const API_BASE = import.meta.env.DEV
+  ? 'http://localhost:4004/odata/v4/game'
+  : '/odata/v4/game';
 
 export default function App() {
   const [sessionId, setSessionId] = useState<string | null>(null);
