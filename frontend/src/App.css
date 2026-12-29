@@ -150,3 +150,50 @@ body {
 .primary-btn:hover {
   background: #0369a1;
 }
+
+.ending-counter {
+  margin: 0.75rem 0 1.25rem;
+  font-size: 0.9rem;
+  color: #94a3b8;
+  font-family: monospace;
+}
+
+.ending-tags {
+  color: #38bdf8;
+}
+
+.ending-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* 은은한 CRT 스캔라인 오버레이 */
+.screen::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.12) 0px,
+    rgba(0, 0, 0, 0.12) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  z-index: 10;
+}
+
+/* glitch(ST22 덤프) 장면 흔들림 + 붉은 테두리 */
+@keyframes glitch-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-3px, 1px); }
+  40% { transform: translate(3px, -1px); }
+  60% { transform: translate(-2px, -1px); }
+  80% { transform: translate(2px, 1px); }
+}
+
+.glitch-active .text-box {
+  border-color: rgba(239, 68, 68, 0.6);
+  animation: glitch-shake 0.35s ease-in-out 2;
+}

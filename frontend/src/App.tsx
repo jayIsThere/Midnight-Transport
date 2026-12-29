@@ -22,6 +22,11 @@ interface SessionResponse {
   status: 'PLAYING' | 'ENDED';
 }
 
+interface EndingStat {
+  ending_id: string;
+  reach_count: number;
+}
+
 const API_BASE = 'http://localhost:4004/odata/v4/game';
 
 export default function App() {
@@ -31,11 +36,29 @@ export default function App() {
   const [isTyping, setIsTyping] = useState(false);
   const [muted, setMuted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [endingStats, setEndingStats] = useState<EndingStat[]>([]);
 
-  // 타자기 효과
+  const fetchEndingStats = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/EndingStats`);
+      const data = await res.json();
+      setEndingStats(data.value || []);
+    } catch {
+      // 백엔드 연결 전 무시
+    }
+  };
+
+  useEffect(() => {
+    fetchEndingStats();
+  }, []);
+
+  // 타자기 효과 + 효과음
   useEffect(() => {
     if (!node) return;
     soundEngine.playBgm(node.bgm_key);
+    if (node.bgm_key === 'glitch') {
+      soundEngine.playAlert();
+    }
 
     let index = 0;
     setDisplayedText('');
@@ -44,6 +67,9 @@ export default function App() {
     const timer = setInterval(() => {
       index++;
       setDisplayedText(node.story_text.slice(0, index));
+      if (index % 2 === 0 && node.story_text[index - 1] !== ' ') {
+        soundEngine.playTick();
+      }
       if (index >= node.story_text.length) {
         clearInterval(timer);
         setIsTyping(false);
@@ -78,6 +104,7 @@ export default function App() {
 
   const handleChoice = async (choice: 'A' | 'B') => {
     if (!sessionId || loading) return;
+    soundEngine.playClick();
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/GameSessions(${sessionId})/GameService.selectChoice`, {
@@ -106,6 +133,13 @@ export default function App() {
     }
   };
 
+  const handleBackToTitle = () => {
+    soundEngine.stopBgm();
+    setNode(null);
+    setSessionId(null);
+    fetchEndingStats();
+  };
+
   const skipTyping = () => {
     if (isTyping && node) {
       setDisplayedText(node.story_text);
@@ -124,6 +158,14 @@ export default function App() {
           <p className="subtitle">SAP CAP OData V4 Sound Novel</p>
           <h1>MIDNIGHT TRANSPORT</h1>
           <p className="desc">Friday, 23:40. One last TR before the weekend.</p>
+          <p className="ending-counter">
+            Endings Unlocked: {endingStats.length} / 3
+            {endingStats.length > 0 && (
+              <span className="ending-tags">
+                {' '}({endingStats.map((e) => e.ending_id).join(', ')})
+              </span>
+            )}
+          </p>
           <button className="primary-btn" onClick={startGame} disabled={loading}>
             {loading ? 'Connecting to CAP...' : 'Start Overtime'}
           </button>
@@ -133,7 +175,10 @@ export default function App() {
   }
 
   return (
-    <div className={`screen bg-${node.bg_key}`} onClick={skipTyping}>
+    <div
+      className={`screen bg-${node.bg_key} ${node.bgm_key === 'glitch' ? 'glitch-active' : ''}`}
+      onClick={skipTyping}
+    >
       <header className="top-bar">
         <span className="node-badge">NODE: {node.node_id}</span>
         <div className="controls">
@@ -172,12 +217,20 @@ export default function App() {
                 </button>
               </>
             ) : (
-              <button
-                className="primary-btn"
-                onClick={(e) => { e.stopPropagation(); handleReset(); }}
-              >
-                Play Again (Reset Session)
-              </button>
+              <div className="ending-actions">
+                <button
+                  className="primary-btn"
+                  onClick={(e) => { e.stopPropagation(); handleBackToTitle(); }}
+                >
+                  Save &amp; Back to Title
+                </button>
+                <button
+                  className="choice-btn"
+                  onClick={(e) => { e.stopPropagation(); handleReset(); }}
+                >
+                  Retry This Session (Reset)
+                </button>
+              </div>
             )}
           </div>
         )}
