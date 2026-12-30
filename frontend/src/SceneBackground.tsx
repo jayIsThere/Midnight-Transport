@@ -52,12 +52,12 @@ export function SceneBackground({ bgKey = 'office_dark', bgmKey = 'ambient_hum' 
 
     // 2. 서버 LED 데이터
     const leds = Array.from({ length: 70 }, () => ({
-      x: Math.floor(Math.random() * 16) * (canvas.width / 16) + 24,
-      y: Math.floor(Math.random() * 12) * (canvas.height / 12) + 24,
-      color: Math.random() > 0.8 ? '#ef4444' : Math.random() > 0.4 ? '#22c55e' : '#eab308',
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.03 + Math.random() * 0.08,
-    }));
+  rx: Math.floor(Math.random() * 16) / 16,
+  ry: Math.floor(Math.random() * 12) / 12,
+  color: Math.random() > 0.8 ? '#ef4444' : Math.random() > 0.4 ? '#22c55e' : '#eab308',
+  phase: Math.random() * Math.PI * 2,
+  speed: 0.03 + Math.random() * 0.08,
+}));
 
     // 3. 글리치 로그 스크롤 오프셋
     let scrollY = 0;
@@ -87,7 +87,7 @@ export function SceneBackground({ bgKey = 'office_dark', bgmKey = 'ambient_hum' 
           const on = Math.sin(led.phase) > 0.2;
           ctx.fillStyle = on ? led.color : 'rgba(51, 65, 85, 0.25)';
           ctx.globalAlpha = on ? 0.65 : 0.3;
-          ctx.fillRect(led.x, led.y, 6, 3);
+          ctx.fillRect(led.rx * canvas.width + 24, led.ry * canvas.height + 24, 6, 3);
         }
         ctx.globalAlpha = 1;
       } else if (mode === 'glitch') {

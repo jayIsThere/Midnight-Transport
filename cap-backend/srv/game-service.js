@@ -13,6 +13,10 @@ export default cds.service.impl(async function () {
   this.on('selectChoice', GameSessions, async (req) => {
     const { ID } = req.params[0];
     const { choice } = req.data;
+    
+    if (choice !== 'A' && choice !== 'B') {
+      return req.error(400, "Choice must be 'A' or 'B'.");
+    }
 
     const session = await SELECT.one.from(GameSessions).where({ ID });
     if (!session) return req.error(404, 'Session not found.');

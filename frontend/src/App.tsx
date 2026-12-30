@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { soundEngine } from './audio';
 import { SceneBackground } from './SceneBackground';
 import './App.css';
@@ -40,10 +40,30 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [endingStats, setEndingStats] = useState<EndingStat[]>([]);
+  const [lang, setLang] = useState<'en' | 'ko' | 'de'>('en');
+  const [error, setError] = useState<string | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  const requestApi = async <T,>(url: string, options?: RequestInit, targetLang = lang): Promise<T> => {
+    setError(null);
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        'Accept-Language': targetLang,
+        ...options?.headers,
+      },
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+    }
+    return res.json();
+  };
 
   const fetchEndingStats = async () => {
     try {
       const res = await fetch(`${API_BASE}/EndingStats`);
+      if (!res.ok) return;
       const data = await res.json();
       setEndingStats(data.value || []);
     } catch {
@@ -51,9 +71,27 @@ export default function App() {
     }
   };
 
+  const fetchNode = async (nodeId: string, targetLang = lang) => {
+    const nodeData = await requestApi<StoryNode>(
+      `${API_BASE}/StoryNodes('${nodeId}')`,
+      undefined,
+      targetLang
+    );
+    setNode(nodeData);
+  };
+
   useEffect(() => {
     fetchEndingStats();
   }, []);
+
+  // 플레이 도중 언어 변경 시 현재 노드 다시 불러오기
+  useEffect(() => {
+    if (node) {
+      fetchNode(node.node_id, lang).catch((e) => {
+        setError(e instanceof Error ? e.message : 'Failed to change language');
+      });
+    }
+  }, [lang]);
 
   // 타자기 효과 + 효과음
   useEffect(() => {
@@ -67,39 +105,48 @@ export default function App() {
     setDisplayedText('');
     setIsTyping(true);
 
-    const timer = setInterval(() => {
+    timerRef.current = window.setInterval(() => {
       index++;
       setDisplayedText(node.story_text.slice(0, index));
       if (index % 2 === 0 && node.story_text[index - 1] !== ' ') {
         soundEngine.playTick();
       }
       if (index >= node.story_text.length) {
-        clearInterval(timer);
+        if (timerRef.current) clearInterval(timerRef.current);
+        timerRef.current = null;
         setIsTyping(false);
       }
     }, 25);
 
-    return () => clearInterval(timer);
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
   }, [node]);
 
-  const fetchNode = async (nodeId: string) => {
-    const res = await fetch(`${API_BASE}/StoryNodes('${nodeId}')`);
-    const nodeData: StoryNode = await res.json();
-    setNode(nodeData);
+  const skipTyping = () => {
+    if (isTyping && node) {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      setDisplayedText(node.story_text);
+      setIsTyping(false);
+    }
   };
 
   const startGame = async () => {
     setLoading(true);
     soundEngine.init();
     try {
-      const res = await fetch(`${API_BASE}/GameSessions`, {
+      const data = await requestApi<SessionResponse>(`${API_BASE}/GameSessions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ player_name: 'SAP_Consultant' }),
       });
-      const data: SessionResponse = await res.json();
       setSessionId(data.ID);
       await fetchNode(data.current_node_id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to start game');
     } finally {
       setLoading(false);
     }
@@ -110,13 +157,17 @@ export default function App() {
     soundEngine.playClick();
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/GameSessions(${sessionId})/GameService.selectChoice`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ choice }),
-      });
-      const data: SessionResponse = await res.json();
+      const data = await requestApi<SessionResponse>(
+        `${API_BASE}/GameSessions(${sessionId})/GameService.selectChoice`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ choice }),
+        }
+      );
       await fetchNode(data.current_node_id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to select choice');
     } finally {
       setLoading(false);
     }
@@ -126,11 +177,13 @@ export default function App() {
     if (!sessionId || loading) return;
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/GameSessions(${sessionId})/GameService.resetSession`, {
-        method: 'POST',
-      });
-      const data: SessionResponse = await res.json();
+      const data = await requestApi<SessionResponse>(
+        `${API_BASE}/GameSessions(${sessionId})/GameService.resetSession`,
+        { method: 'POST' }
+      );
       await fetchNode(data.current_node_id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to reset session');
     } finally {
       setLoading(false);
     }
@@ -140,14 +193,8 @@ export default function App() {
     soundEngine.stopBgm();
     setNode(null);
     setSessionId(null);
+    setError(null);
     fetchEndingStats();
-  };
-
-  const skipTyping = () => {
-    if (isTyping && node) {
-      setDisplayedText(node.story_text);
-      setIsTyping(false);
-    }
   };
 
   const handleToggleMute = () => {
@@ -170,6 +217,7 @@ export default function App() {
               </span>
             )}
           </p>
+          {error && <p className="error-msg">{error}</p>}
           <button className="primary-btn" onClick={startGame} disabled={loading}>
             {loading ? 'Connecting to CAP...' : 'Start Overtime'}
           </button>
@@ -183,10 +231,19 @@ export default function App() {
       className={`screen bg-${node.bg_key} ${node.bgm_key === 'glitch' ? 'glitch-active' : ''}`}
       onClick={skipTyping}
     >
-   <SceneBackground bgKey={node.bg_key} bgmKey={node.bgm_key} />
+      <SceneBackground bgKey={node.bg_key} bgmKey={node.bgm_key} />
       <header className="top-bar">
         <span className="node-badge">NODE: {node.node_id}</span>
         <div className="controls">
+          <select
+            value={lang}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => setLang(e.target.value as 'en' | 'ko' | 'de')}
+          >
+            <option value="en">EN</option>
+            <option value="ko">KO</option>
+            <option value="de">DE</option>
+          </select>
           <button onClick={(e) => { e.stopPropagation(); handleToggleMute(); }}>
             {muted ? 'Unmute' : 'Mute'}
           </button>
@@ -197,6 +254,7 @@ export default function App() {
       </header>
 
       <main className="novel-container">
+        {error && <p className="error-msg">{error}</p>}
         <div className="text-box">
           <h2 className="scene-title">{node.title}</h2>
           <p className="story-text">{displayedText}</p>
